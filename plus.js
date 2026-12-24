@@ -21,7 +21,7 @@ export function brancherPlus(x) {
     if (m.type === 'texte') l.push(bouton('Copier', faire(() => navigator.clipboard.writeText(x.texteDe(m)).catch(() => {}))));
     if (mien && m.type === 'texte') l.push(bouton('Modifier', faire(() => x.repondre(m, true))));
     for (const [t, f] of x.extras.actions(m)) l.push(bouton(t, faire(f)));
-    if (mien) l.push(bouton('Supprimer pour nous deux', () => { d.close(); if (confirm("Supprimer ce message chez vous deux ? Tu ne pourras pas l'annuler.")) x.supprimer(m); }, 'danger'));
+    if (mien) l.push(bouton('Supprimer pour tout le monde', () => { d.close(); if (confirm("Supprimer ce message des deux côtés ? Tu ne pourras pas l'annuler.")) x.supprimer(m); }, 'danger'));
     d.querySelector('.liste').replaceChildren(...l); d.showModal();
   }
 
@@ -85,7 +85,7 @@ export function brancherPlus(x) {
   const simple = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), cherche = $('chercher').querySelector('input'); let combien = 40;
   function trouver() { const q = simple(cherche.value.trim()), tout = q.length < 2 ? [] : tries().filter((m) => simple(x.resume(m)).includes(q)), l = tout.slice(0, combien); $('chercher').querySelector('.liste').replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', () => { $('chercher').close(); x.allerA(m.d); }); b.append(el('b', '', x.resume(m).slice(0, 120)), el('span', '', `${m.de === x.moi() ? 'Toi' : x.nom()}, ${x.jour(m.quand).toLowerCase()} à ${x.heure(m.quand)}`)); return b; }) : q.length < 2 ? [] : [el('p', '', 'Aucun message avec ce mot.')]), ...(tout.length > combien ? [bouton(`Voir la suite (encore ${tout.length - combien})`, () => { combien += 40; trouver(); }, 'suite')] : [])); }
   cherche.oninput = () => { combien = 40; trouver(); };
-  $('vider').querySelectorAll('[data-vider]').forEach((b) => { b.onclick = async () => { const q = b.dataset.vider; if (q === 'deux' && !confirm('Tout effacer chez vous deux, pour toujours ?')) return; $('vider').close(); x.silence(); await x.vider(q); }; });
+  $('vider').querySelectorAll('[data-vider]').forEach((b) => { b.onclick = async () => { const q = b.dataset.vider; if (q === 'deux' && !confirm('Tout effacer des deux côtés, pour toujours ?')) return; $('vider').close(); x.silence(); await x.vider(q); }; });
 
   const TAILLES = { petit: 'Petit', normal: 'Normal', grand: 'Grand' };
   return {

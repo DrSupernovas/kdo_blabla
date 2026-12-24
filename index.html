@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest" id="manifeste">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
-<meta name="apple-mobile-web-app-title" content="Nous deux">
+<meta name="apple-mobile-web-app-title" content="Blablagerie">
 <link rel="stylesheet" href="style.css">
 <script src="avant.js"></script>
 <script type="module" src="app.js"></script>
@@ -96,7 +96,7 @@
 <main id="messagerie" hidden>
   <header>
     <button id="visage" class="visage" type="button" aria-label="Sa photo"></button>
-    <div class="qui"><h1 id="nom"></h1><p id="etat" aria-live="polite"></p></div>
+    <div class="qui"><h1>Blablagerie</h1><p class="avec"><b id="nom"></b><span id="etat" aria-live="polite"></span></p></div>
     <button id="ouvrir-menu" type="button" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
   <div id="conseil" hidden><p></p><button type="button" class="petit" id="conseil-oui"></button><button type="button" class="petit discret" id="conseil-non">Plus tard</button></div>
@@ -133,7 +133,7 @@
 
 <dialog id="menu">
   <h2>Réglages</h2>
-  <h3>Vous deux</h3>
+  <h3>La conversation</h3>
   <button type="button" data-action="profil"><b>Ma photo et mon humeur</b><span>Elle les verra en haut de la messagerie</span></button>
   <button type="button" data-action="nom"><b>Changer son nom</b><span>Seulement chez toi</span></button>
   <button type="button" data-action="dates"><b>Nos dates</b><span>Les prochaines, avec les jours qui restent</span></button>
@@ -149,7 +149,7 @@
   <button type="button" data-action="appareil"><b>Copier mon lien secret</b><span>Pour l'utiliser aussi sur un autre appareil à toi. Ne le donne à personne.</span></button>
   <button type="button" data-action="sauver"><b>Enregistrer la conversation</b><span>Un fichier texte, à garder chez toi</span></button>
   <button type="button" data-action="revoir"><b>Rouvrir le cadeau</b><span>Juste pour le plaisir</span></button>
-  <button type="button" data-action="vider" class="danger"><b>Vider la conversation</b><span>Chez toi, ou pour vous deux</span></button>
+  <button type="button" data-action="vider" class="danger"><b>Vider la conversation</b><span>Chez toi, ou des deux côtés</span></button>
   <button type="button" class="plein" data-action="fermer">Fermer</button>
 </dialog>
 <dialog id="actions"><div class="reactions"></div><div class="liste"></div></dialog>
@@ -157,7 +157,7 @@
 <dialog id="fonds"><h2>Fond d'écran</h2><div class="grille"></div><button type="button" class="plein" data-fermer>C'est choisi</button></dialog>
 <dialog id="album"><h2>Album photo</h2><div class="grille"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>
 <dialog id="chercher"><h2>Chercher</h2><input type="search" aria-label="Mot à chercher" placeholder="Un mot du message"><div class="liste"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>
-<dialog id="vider"><h2>Vider la conversation</h2><p>« Pour nous deux » efface aussi les messages chez l'autre, avec les photos et les vocaux. Tu ne pourras pas les récupérer.</p><button type="button" class="plein" data-vider="moi">Seulement chez moi</button><button type="button" class="plein creux" data-vider="deux">Pour nous deux</button><button type="button" class="petit discret" data-fermer>Ne rien effacer</button></dialog>
+<dialog id="vider"><h2>Vider la conversation</h2><p>« Pour tout le monde » efface aussi les messages chez l'autre, avec les photos et les vocaux. Tu ne pourras pas les récupérer.</p><button type="button" class="plein" data-vider="moi">Seulement chez moi</button><button type="button" class="plein creux" data-vider="deux">Pour tout le monde</button><button type="button" class="petit discret" data-fermer>Ne rien effacer</button></dialog>
 <dialog id="dessin"><canvas width="900" height="900" aria-label="Zone de dessin"></canvas><div class="outils"></div><div class="rangee"><button type="button" class="petit discret" data-dessin="retour">Défaire</button><button type="button" class="petit discret" data-fermer>Fermer</button><button type="button" class="petit" data-dessin="envoyer">Envoyer</button></div></dialog>
 <dialog id="remplir"><h2></h2><form></form><button type="button" class="petit discret" data-fermer>Annuler</button></dialog>
 <dialog id="feuilleter"><h2></h2><div class="liste"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>

@@ -207,7 +207,7 @@ function confirmer(id) {
   const e = connus.get(id); if (e) { base.mettre({ ...e, recu: 1 }); dessiner(); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) emettre('parti'); else if (!$('messagerie').hidden) { emettre('la'); reprendreLecture(); dessiner(); } });
-const reveiller = () => { if (!document.hidden) { if (!$('messagerie').hidden) document.title = 'Nous deux'; relais.forEach((r) => { r.essais = 0; r.connecter(); }); marquerLu(); } };
+const reveiller = () => { if (!document.hidden) { if (!$('messagerie').hidden) document.title = 'Blablagerie'; relais.forEach((r) => { r.essais = 0; r.connecter(); }); marquerLu(); } };
 document.addEventListener('visibilitychange', reveiller); addEventListener('online', reveiller); addEventListener('focus', reveiller); addEventListener('offline', () => etat());
 
 /* ---------- photos ---------- */
@@ -350,8 +350,8 @@ function marquerLu() {
 function etat() {
   const n = relais.filter((r) => r.ouvert).length;
   const quand = vue && (jour(vue) === "Aujourd'hui" ? `Vue à ${heure(vue)}` : `Vue ${jour(vue).toLowerCase()}`);
-  const s = !n ? (navigator.onLine === false ? "Pas d'Internet. Tes messages partiront après." : 'Connexion…') : ecrit > Date.now() ? 'Écrit…' : Date.now() - presence < 45000 ? 'En ligne' : quand || 'Rien que vous deux';
-  const e = extras.humeur() && n ? `${s} · ${extras.humeur()}` : s; if ($('etat').textContent !== e) $('etat').textContent = e;
+  const s = !n ? (navigator.onLine === false ? "Pas d'Internet. Tes messages partiront après." : 'Connexion…') : ecrit > Date.now() ? 'Écrit…' : Date.now() - presence < 45000 ? 'En ligne' : quand || '';
+  const e = extras.humeur() && n ? [s, extras.humeur()].filter(Boolean).join(' · ') : s; if ($('etat').textContent !== e) $('etat').textContent = e;
 }
 function bisous() {
   for (let i = 0; i < 16; i++) {
@@ -427,7 +427,7 @@ $('menu').onclick = async (e) => {
 };
 
 function montrerMessagerie() {
-  $('cadeau').hidden = $('lettre').hidden = true; $('messagerie').hidden = false; document.title = 'Nous deux'; reprendreLecture(); extras.entete(); plus.appliquer(); emettre('la');
+  $('cadeau').hidden = $('lettre').hidden = true; $('messagerie').hidden = false; document.title = 'Blablagerie'; reprendreLecture(); extras.entete(); plus.appliquer(); emettre('la');
   $('nom').textContent = nomDelle(); champ.value = pref.lire('brouillon') || ''; ajuster(); etat(); conseiller(); collerEnBas = true; vraiDessin();
 }
 
@@ -494,7 +494,7 @@ async function lireLettre() {
   try {
     const l = (await (await fetch('lettres.json')).json())[coffre.qui.a.pub.slice(0, 16)][moi];
     return dec(await coffre.dechiffrer(l, `lettre:${moi}`));
-  } catch { return { titre: 'Joyeux Noël', texte: 'Dans ce paquet, il y a une messagerie rien que pour vous deux.' }; }
+  } catch { return { titre: 'Joyeux Noël', texte: 'Dans ce paquet, il y a une messagerie rien que pour vous.' }; }
 }
 function neige() {
   const cv = $('neige'), x = cv.getContext('2d'), calme = matchMedia('(prefers-reduced-motion:reduce)').matches; let vivant = true, papiers = [], L, H, avant = performance.now();

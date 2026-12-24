@@ -62,7 +62,7 @@ export function brancherExtras(x) {
   function actions(m) {
     const l = [], t = m.type === 'texte' ? x.texteDe(m) : m.type === 'surprise' && !ferme(m) ? m.texte : '', pin = epingle()?.d === m.d;
     if (t && voix) l.push([voix.speaking ? 'Arrêter la lecture' : 'Lire à voix haute', () => (voix.speaking ? voix.cancel() : lire(t))]);
-    l.push([garde(m) ? 'Ne plus garder' : 'Garder ce message', () => x.annexer('favori', m, { oui: garde(m) ? 0 : 1 })], [pin ? "Enlever l'épingle" : 'Épingler en haut, pour vous deux', () => x.annexer('pin', m, { oui: pin ? 0 : 1 })]); return l;
+    l.push([garde(m) ? 'Ne plus garder' : 'Garder ce message', () => x.annexer('favori', m, { oui: garde(m) ? 0 : 1 })], [pin ? "Enlever l'épingle" : 'Épingler en haut', () => x.annexer('pin', m, { oui: pin ? 0 : 1 })]); return l;
   }
 
   /* les listes du menu */
