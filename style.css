@@ -137,3 +137,22 @@ dialog h3 { font:600 1.05rem var(--titre); color:var(--doux); margin:1rem 0 .4re
 #remplir label, #profil label { display:block; font-weight:600; margin:.8rem 0 .7rem; } #remplir input, #remplir textarea, #profil input[type=text] { display:block; font:inherit; font-weight:400; width:100%; margin-top:.3rem; padding:.7rem .9rem; border:2px solid var(--trait); border-radius:.7rem; background:#fff; color:inherit; resize:vertical; } .moi-meme { display:flex; align-items:center; gap:1rem; } .moi-meme .visage { width:5.5rem; height:5.5rem; font-size:2rem; }
 #feuilleter .liste button { display:block; width:100%; text-align:left; padding:.8rem 0; border-bottom:1px solid var(--trait); } #feuilleter .liste b { font-weight:500; overflow-wrap:anywhere; } #feuilleter .liste span { display:block; font-size:.88rem; color:var(--doux); }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; transition-delay:0s !important; } }
+
+/* avant Noël : le paquet reste fermé */
+#pas-encore { position:fixed; inset:0; display:grid; align-content:center; justify-items:center; gap:.6rem; padding:1.5rem; text-align:center; color:var(--ivoire); background:radial-gradient(circle at 50% 38%,#a32344,var(--sapin) 45%,var(--sapin-fonce)); }
+#pas-encore[hidden] { display:none; }
+#pas-encore h1 { margin:1.6rem 0 0; font:italic 700 2.4rem/1.1 Georgia,"Times New Roman",serif; }
+#pas-encore p { margin:0; font-size:1.1rem; text-wrap:balance; }
+#rebours { margin-top:.6rem !important; padding:.5rem 1.2rem; border:1px solid var(--or); border-radius:99px; font-variant-numeric:tabular-nums; font-weight:600; }
+#refus { min-height:1.5em; font-style:italic; opacity:.9; }
+#boite { position:relative; width:190px; height:190px; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#boite i { position:absolute; display:block; }
+#boite .corps { left:15px; right:15px; bottom:0; height:115px; border-radius:4px 4px 10px 10px; background:linear-gradient(90deg,transparent 42%,var(--or) 42% 58%,transparent 58%),linear-gradient(#fdf6e9,#ecd9bb); box-shadow:0 18px 30px #0006; }
+#boite .couvercle { left:4px; right:4px; bottom:108px; height:34px; border-radius:6px; background:linear-gradient(90deg,transparent 43%,#ddb262 43% 57%,transparent 57%),#fffaf0; box-shadow:0 3px 6px #0004; z-index:1; }
+#boite .noeud { left:50%; bottom:138px; width:0; height:0; }
+#boite .noeud::before,#boite .noeud::after { content:""; position:absolute; bottom:0; width:46px; height:32px; border:9px solid #ddb262; box-sizing:border-box; }
+#boite .noeud::before { right:0; border-radius:60% 40% 0 60%; transform:rotate(12deg); transform-origin:100% 100%; }
+#boite .noeud::after { left:0; border-radius:40% 60% 60% 0; transform:rotate(-12deg); transform-origin:0 100%; }
+#boite.secoue { animation:secoue .5s; }
+@keyframes secoue { 20% { transform:rotate(-7deg); } 40% { transform:rotate(6deg); } 60% { transform:rotate(-4deg); } 80% { transform:rotate(3deg); } }
+@media (prefers-reduced-motion:reduce) { #boite.secoue { animation:none; } }

@@ -25,6 +25,24 @@ const lireLien = (s) => { const m = /(?:#|^)([ab])\.([A-Za-z0-9_-]{43})\s*$/.exe
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const reprendre = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
+/* ---------- rien ne s'ouvre avant Noël ---------- */
+const NOEL = new Date(2026, 11, 25), ESSAI = '867800a746cf9ffe'; // le lien d'essai, lui, marche tout de suite
+function attendreNoel() {
+  if (Date.now() >= NOEL || coffre.qui.a.pub.startsWith(ESSAI) || pref.lire('ouvert')) return;
+  const p = $('pas-encore'), boite = $('boite'), refus = ['Pas touche !', 'Encore un peu de patience…', "J'ai dit pas encore !", 'Le 25, promis.']; let n = 0;
+  p.hidden = false; document.title = 'Pas encore !';
+  boite.onclick = () => { $('refus').textContent = refus[n++ % refus.length]; boite.classList.remove('secoue'); void boite.offsetWidth; boite.classList.add('secoue'); };
+  return new Promise((ok) => {
+    const compter = () => {
+      const s = Math.ceil((NOEL - Date.now()) / 1000);
+      if (s <= 0) { clearInterval(minuteur); p.hidden = true; ok(); return; }
+      const j = Math.floor(s / 86400), parts = [[Math.floor(s / 3600) % 24, 'h'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 's']];
+      $('rebours').textContent = (j ? `${j} j ` : '') + parts.map(([v, m]) => `${String(v).padStart(2, '0')} ${m}`).join(' ');
+    };
+    const minuteur = setInterval(compter, 500); compter();
+  });
+}
+
 async function demarrer() {
   try { sessionStorage.removeItem('relances'); } catch {}
   const lien = lireLien(location.hash) || lireLien(reprendre('cle') || '');
@@ -36,6 +54,7 @@ async function demarrer() {
   coffre = await ouvrirCoffre(deB64url(lien.secret));
   const nomBase = `cadeau-${moi}-${coffre.qui.a.pub.slice(0, 10)}`;
   pref = { lire: (k) => reprendre(`${nomBase}.${k}`), ecrire: (k, v) => garder(`${nomBase}.${k}`, v) };
+  await attendreNoel();
   base = await ouvrirBase(nomBase);
   navigator.storage?.persist?.().catch(() => {});
   navigator.serviceWorker?.register('sw.js').catch(() => {});
