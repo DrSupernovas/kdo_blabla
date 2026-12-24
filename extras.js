@@ -1,4 +1,5 @@
 // Les petits plus : profil, épingler, garder, listes, sondages, dates, message à ouvrir plus tard, fichiers, lecture à voix haute.
+import { PORTRAITS, deBase } from './portraits.js';
 const HUMEURS = ['😊 Contente', '🎄 En mode Noël', '☕ En pause', '😴 Fatiguée', '🤒 Malade', '🏃 Occupée', '🚗 Sur la route', '❤️ Pense à toi'];
 const GROS = 3e6;
 
@@ -76,17 +77,22 @@ export function brancherExtras(x) {
 
   /* photo de profil et humeur */
   const profil = (r) => x.profils[r] || {}; let essai = null;
-  function visage(n, r) { const p = profil(r).photo; n.style.backgroundImage = p && /^data:image\/jpeg;base64,[\w+/=]+$/.test(p) ? `url("${p}")` : ''; n.textContent = p ? '' : (r === x.moi() ? 'Toi' : x.nom())[0].toUpperCase(); }
+  function visage(n, r) { const p = profil(r).photo; n.style.backgroundImage = `url("${p && /^data:image\/jpeg;base64,[\w+/=]+$/.test(p) ? p : deBase(r)}")`; n.textContent = ''; }
   function entete() { visage($('visage'), x.moi() === 'a' ? 'b' : 'a'); }
   $('visage').onclick = () => { const p = profil(x.moi() === 'a' ? 'b' : 'a').photo; if (p) x.voirPhoto(p); };
   const publier = (o) => x.fabriquer('l', { ...profil(x.moi()), ...o, t: Date.now() }, 'profil-' + x.moi());
   function ouvrirProfil() {
     const d = $('profil'), h = d.querySelector('.humeurs'), c = d.querySelector('input[type=text]'), n = d.querySelector('.visage'); visage(n, x.moi()); c.value = profil(x.moi()).humeur || ''; essai = null;
+    d.querySelector('.portraits').replaceChildren(...PORTRAITS.map((p) => { const b = bouton('', () => dessin(p, b).catch(() => {})); b.style.backgroundImage = `url("${p.image}")`; b.title = p.nom; b.setAttribute('aria-label', p.nom); return b; }));
     h.replaceChildren(...HUMEURS.map((t) => bouton(t, () => { c.value = t; }))); d.querySelector('[data-photo]').onclick = () => $('ma-photo').click(); d.querySelector('[data-ok]').onclick = async () => { d.close(); await publier({ humeur: c.value.trim().slice(0, 40), ...(essai && { photo: essai }) }); }; d.showModal();
   }
+  function prendre(i) { // on garde le carré du milieu, en tout petit
+    const c = Math.min(i.width, i.height), t = document.createElement('canvas'); t.width = t.height = 256; t.getContext('2d').drawImage(i, (i.width - c) / 2, (i.height - c) / 2, c, c, 0, 0, 256, 256); for (const q of [.8, .65, .5, .35]) { essai = t.toDataURL('image/jpeg', q); if (essai.length < 36000) break; } const n = $('profil').querySelector('.visage'); n.style.backgroundImage = `url("${essai}")`;
+  }
+  async function dessin(p, b) { const i = new Image(256, 256); i.src = p.image; await i.decode(); prendre(i); for (const v of b.parentNode.children) v.setAttribute('aria-pressed', v === b); }
   $('ma-photo').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const i = await createImageBitmap(f, { imageOrientation: 'from-image' }), c = Math.min(i.width, i.height), t = document.createElement('canvas'); t.width = t.height = 256; t.getContext('2d').drawImage(i, (i.width - c) / 2, (i.height - c) / 2, c, c, 0, 0, 256, 256); for (const q of [.8, .65, .5, .35]) { essai = t.toDataURL('image/jpeg', q); if (essai.length < 36000) break; } const n = $('profil').querySelector('.visage'); n.style.backgroundImage = `url("${essai}")`; n.textContent = ''; }
+    try { prendre(await createImageBitmap(f, { imageOrientation: 'from-image' })); for (const v of $('profil').querySelector('.portraits').children) v.setAttribute('aria-pressed', false); }
     catch { x.informer('Photo impossible à lire', ['Essaie avec une autre photo.']); }
   };
 

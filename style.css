@@ -156,3 +156,10 @@ dialog h3 { font:600 1.05rem var(--titre); color:var(--doux); margin:1rem 0 .4re
 #boite.secoue { animation:secoue .5s; }
 @keyframes secoue { 20% { transform:rotate(-7deg); } 40% { transform:rotate(6deg); } 60% { transform:rotate(-4deg); } 80% { transform:rotate(3deg); } }
 @media (prefers-reduced-motion:reduce) { #boite.secoue { animation:none; } }
+
+/* les photos de profil toutes prêtes */
+#profil .ou { margin:1rem 0 .5rem; font-weight:600; }
+.portraits { display:grid; grid-template-columns:repeat(6,1fr); gap:.55rem; }
+.portraits button { aspect-ratio:1; min-width:0; padding:0; border:0; border-radius:50%; background:center/cover; cursor:pointer; }
+.portraits button[aria-pressed=true] { box-shadow:0 0 0 2px #fff,0 0 0 5px var(--or); }
+@media (max-width:480px) { .portraits { grid-template-columns:repeat(4,1fr); } }
