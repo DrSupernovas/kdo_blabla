@@ -93,7 +93,7 @@ async function ranger(ev, neuf = true) {
   else if (g === 'l') { if (de === elle) { luElle = Math.max(luElle, o.jusqu); vue = Math.max(vue, o.t || 0); } else luMoi = Math.max(luMoi, o.jusqu); }
   else if (g === 'm') {
     if (o.quand <= limite()) { base.effacer(ev.id); return false; }
-    if (o.cible) { const k = `${o.type}:${o.cible}:${de}`, v = annexes.get(k); if (!v || v.quand < o.quand) annexes.set(k, { ...o, d, de, ev }); noeuds.delete(o.cible); if (de === elle && neuf) ecrit = 0; }
+    if (o.cible) { const k = `${o.type}:${o.cible}:${de}`, v = annexes.get(k); if (!v || v.quand < o.quand) annexes.set(k, { ...o, d, de, ev }); noeuds.delete(o.cible); if (de === elle && neuf) { ecrit = 0; if (o.type === 'reaction' && o.emoji && Date.now() - o.quand < 12e4 && !$('messagerie').hidden && !document.hidden) { jouer('ding', .3); envol(o.emoji); } } }
     else {
       messages.set(d, { ...o, d, de, ev }); if (de === elle) { vue = Math.max(vue, o.quand); if (neuf) ecrit = 0; }
       if (neuf && de === elle && Date.now() - o.quand < 12e4 && !$('messagerie').hidden) { jouer('ding', .5); if (document.hidden) alerter(); else if (o.type !== 'surprise') fete(o.texte); }
@@ -115,7 +115,7 @@ async function oublier(liste) { // on demande aux serveurs d'effacer leurs copie
 }
 async function vider(pour) { const tout = [...messages.values(), ...annexes.values()]; await fabriquer('l', { avant: Date.now(), pour }, `vide-${pour}-${moi}`); if (pour === 'deux') await oublier(tout); }
 const annexer = (type, m, o = {}) => fabriquer('m', { v: 1, quand: Date.now(), type, cible: m.d, ...o }, `${type[0]}-${m.d}`);
-const reagir = (m, emoji) => annexer('reaction', m, { emoji: annexes.get(`reaction:${m.d}:${moi}`)?.emoji === emoji ? '' : emoji });
+const reagir = (m, emoji) => { const enlever = annexes.get(`reaction:${m.d}:${moi}`)?.emoji === emoji; if (!enlever) envol(emoji); return annexer('reaction', m, { emoji: enlever ? '' : emoji }); };
 async function supprimer(m) { await annexer('efface', m); await oublier([m]); }
 const efface = (m) => annexes.has(`efface:${m.d}:${m.de}`), texteDe = (m) => annexes.get(`modif:${m.d}:${m.de}`)?.texte ?? m.texte ?? '';
 const resume = (m) => efface(m) ? 'Message supprimé' : m.type === 'photo' ? 'Photo' : m.type === 'voix' ? 'Message vocal' : m.type === 'coeur' ? 'Un gros bisou' : extras.resume(m) ?? texteDe(m);
@@ -340,6 +340,9 @@ function bisous() {
     $('bisous').append(s); setTimeout(() => s.remove(), 5000);
   }
 }
+function envol(emoji) { // une réaction s'envole, chez l'une puis chez l'autre
+  for (let i = 0; i < 12; i++) { const s = el('span', 'vole', emoji); s.style.cssText = `left:${Math.random() * 92}%;font-size:${22 + Math.random() * 30}px;--d:${2.2 + Math.random() * 1.8}s;--x:${Math.random() * 120 - 60}px;--r:${Math.random() * 60 - 30}deg;animation-delay:${Math.random() * .6}s`; $('bisous').append(s); setTimeout(() => s.remove(), 5000); }
+}
 function fete(t) { // quelques mots magiques
   if (!t) return; if (/je t.aime|bisou|❤|😘/i.test(t)) return bisous();
   const p = /no[eë]l|neige|🎄|⛄|❄/i.test(t) ? ['❄️', '✨', '❄️'] : /anniversaire|bravo|bonne ann[ée]e|f[ée]licitations|🎉/i.test(t) ? ['🎉', '🎈', '✨', '🎊'] : null; if (!p) return;
@@ -348,14 +351,13 @@ function fete(t) { // quelques mots magiques
 
 /* ---------- écrire ---------- */
 const champ = $('texte');
-function ajuster() { champ.style.height = 'auto'; champ.style.height = champ.scrollHeight + 4 + 'px'; const v = !!champ.value.trim(); $('envoyer').hidden = !v; $('micro').hidden = $('coeur').hidden = v; pref?.ecrire('brouillon', champ.value); }
+function ajuster() { champ.style.height = 'auto'; champ.style.height = champ.scrollHeight + 4 + 'px'; const v = !!champ.value.trim(); $('envoyer').hidden = !v; $('micro').hidden = v; pref?.ecrire('brouillon', champ.value); }
 let dernierEcrit = 0, aModifier = null;
 champ.oninput = () => { ajuster(); if (champ.value && Date.now() - dernierEcrit > 2500) { dernierEcrit = Date.now(); emettre('ecrit'); } };
 function repondre(m, modifier = false) { reponse = modifier ? null : m; aModifier = modifier ? m : null; $('reponse').hidden = !m; if (m) { $('reponse').querySelector('p').textContent = (modifier ? 'Modifier : ' : `Réponse à ${m.de === moi ? 'toi' : nomDelle()} : `) + resume(m); if (modifier) { champ.value = texteDe(m); ajuster(); } champ.focus(); } }
 $('reponse').querySelector('button').onclick = () => { if (aModifier) { champ.value = ''; ajuster(); } repondre(null); };
 champ.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('ecrire').requestSubmit(); } };
 $('ecrire').onsubmit = (e) => { e.preventDefault(); const t = champ.value.trim(); if (!t) return; champ.value = ''; ajuster(); champ.focus(); if (aModifier) { const m = aModifier; repondre(null); annexer('modif', m, { texte: t }); } else envoyer({ type: 'texte', texte: t }); };
-$('coeur').onclick = () => { bisous(); envoyer({ type: 'coeur' }); };
 const taille = () => { document.documentElement.style.setProperty('--haut', visualViewport.height + 'px'); if (document.activeElement === champ) { scrollTo(0, 0); $('fil').scrollTop = $('fil').scrollHeight; } };
 if (window.visualViewport) { visualViewport.addEventListener('resize', taille); taille(); }
 

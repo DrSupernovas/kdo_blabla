@@ -107,7 +107,6 @@
   <form id="ecrire">
     <button type="button" id="plus" aria-label="Photo, dessin, emojis"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="texte" rows="1" placeholder="Ton message" aria-label="Ton message" maxlength="4000"></textarea>
-    <button type="button" id="coeur" aria-label="Envoyer un gros bisou"><svg viewBox="0 0 24 24"><path d="M12 20C8 16 3.5 13 3.5 8.8A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 8.5 1.6C20.5 13 16 16 12 20Z"/></svg></button>
     <button type="button" id="micro" aria-label="Enregistrer un message vocal"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
     <button type="submit" id="envoyer" aria-label="Envoyer" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
   </form>
@@ -146,7 +145,7 @@
   <button type="button" class="plein" data-action="fermer">Fermer</button>
 </dialog>
 <dialog id="actions"><div class="reactions"></div><div class="liste"></div></dialog>
-<dialog id="ajouter"><div class="tuiles"><button type="button" data-plus="photo">Photo</button><button type="button" data-plus="appareil">Appareil photo</button><button type="button" data-plus="dessin">Dessin</button><button type="button" data-plus="fichier">Fichier</button><button type="button" data-plus="liste">Liste</button><button type="button" data-plus="sondage">Question</button><button type="button" data-plus="date">Date</button><button type="button" data-plus="surprise" class="large">À ouvrir plus tard</button></div><h3>Phrases toutes prêtes</h3><div id="phrases"></div><h3>Emojis</h3><div class="emojis" aria-label="Emojis"></div><button type="button" class="plein" data-fermer>C'est bon</button></dialog>
+<dialog id="ajouter"><div class="tuiles"><button type="button" data-plus="photo">Photo</button><button type="button" data-plus="appareil">Appareil photo</button><button type="button" data-plus="dessin">Dessin</button><button type="button" data-plus="fichier">Fichier</button><button type="button" data-plus="liste">Liste</button><button type="button" data-plus="sondage">Question</button><button type="button" data-plus="date">Date</button><button type="button" data-plus="surprise" class="large">À ouvrir plus tard</button></div><h3>Emojis</h3><div class="emojis" aria-label="Emojis"></div><button type="button" class="plein" data-fermer>C'est bon</button></dialog>
 <dialog id="fonds"><h2>Fond d'écran</h2><div class="grille"></div><button type="button" class="plein" data-fermer>C'est choisi</button></dialog>
 <dialog id="album"><h2>Album photo</h2><div class="grille"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>
 <dialog id="chercher"><h2>Chercher</h2><input type="search" aria-label="Mot à chercher" placeholder="Un mot du message"><div class="liste"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>

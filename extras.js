@@ -1,5 +1,4 @@
 // Les petits plus : profil, épingler, garder, listes, sondages, dates, message à ouvrir plus tard, fichiers, lecture à voix haute.
-const PHRASES = ['Je pense à toi ❤️', 'Bien arrivée !', "Je t'appelle ce soir", 'Bonne nuit 🌙', 'Bonjour ☀️ Bien dormi ?', 'Tu me manques', 'Merci beaucoup !', 'Gros bisous 😘', 'Tout va bien ici', 'On se voit quand ?'];
 const HUMEURS = ['😊 Contente', '🎄 En mode Noël', '☕ En pause', '😴 Fatiguée', '🤒 Malade', '🏃 Occupée', '🚗 Sur la route', '❤️ Pense à toi'];
 const GROS = 3e6;
 
@@ -29,7 +28,6 @@ export function brancherExtras(x) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > GROS) return x.informer('Fichier trop lourd', ['Il doit faire moins de 3 Mo. Pour une photo, passe plutôt par le bouton Photo.']); if (!f.size) return x.informer('Fichier vide', ['Il n\'y a rien dedans.']);
     x.occupe(`Envoi de « ${f.name.slice(0, 40)} »…`); try { const morceaux = await x.decouper(new Uint8Array(await f.arrayBuffer())); await x.envoyer({ type: 'fichier', fichier: { nom: f.name.slice(-90), taille: f.size, morceaux } }); } catch { x.informer("Le fichier n'est pas parti", ['Réessaie dans un instant.']); } x.occupe('');
   };
-  $('phrases').replaceChildren(...PHRASES.map((p) => bouton(p, () => { const c = x.champ; c.value = c.value.trim() ? `${c.value.trim()} ${p}` : p; $('ajouter').close(); x.ajuster(); c.focus(); })));
 
   /* ce qui s'affiche dans le fil */
   const etatListe = (m) => { const c = deux('coche', m); return [...m.liste.map((t, i) => ({ id: 'n' + i, t })), ...c.flatMap((k) => k.ajouts || []).sort((u, v) => (u.id < v.id ? -1 : 1))].map((o) => ({ ...o, fait: !!c.map((k) => k.etats?.[o.id]).filter(Boolean).sort((u, v) => v[1] - u[1])[0]?.[0] })); };

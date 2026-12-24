@@ -6,7 +6,7 @@ const THEMES = [ // nom, couleur d'accent, bandeau, bulles
   ['lavande', 'Lavande', '#5b3a94', '#3f2a72,#7d56bd', '#7a55b8,#57378f'], ['petales', 'Cerisier', '#a83262', '#8a2450,#c94f7d', '#bb4573,#98305c'],
 ];
 const EMOJIS = '😀 😂 🤣 😊 😍 😘 🥰 🤗 😉 😎 🤔 😮 😢 😭 😴 🤒 🥳 😇 🙄 😅 👍 👏 🙏 💪 👋 🤞 ❤️ 💕 💐 🌹 🌸 🌻 ☀️ 🌈 ❄️ ⛄ 🎄 🎁 🎅 ⭐ ✨ 🎉 🎂 🍰 🍫 ☕ 🍷 🍽️ 🐶 🐱 🐦 🦋 🏠 🚗 ✈️ 📞 📷 🎵'.split(' ');
-const REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🎄'];
+const REACTIONS = '❤️ 😘 🥰 😂 😮 😢 👍 👏 🙏 🤗 💪 🎉 🌹 ☀️ ☕ 🎂 🎁 🎄'.split(' ');
 
 export function brancherPlus(x) {
   const { $, el } = x, bouton = (t, f, c = '') => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; return b; };
@@ -82,8 +82,9 @@ export function brancherPlus(x) {
     const l = tries().filter((m) => m.type === 'photo'), g = $('album').querySelector('.grille');
     g.replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', null, 'vignette'); b.setAttribute('aria-label', `Photo du ${x.jour(m.quand)}`); x.chargerPhoto(m).then((u) => { const i = el('img'); i.alt = ''; i.src = u; b.append(i); b.onclick = () => x.voirPhoto(u); }).catch(() => {}); return b; }) : [el('p', '', "Pas encore de photo. La première que vous enverrez s'affichera ici.")])); $('album').showModal();
   }
-  const simple = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), cherche = $('chercher').querySelector('input');
-  cherche.oninput = () => { const q = simple(cherche.value.trim()), l = q.length < 2 ? [] : tries().filter((m) => simple(x.resume(m)).includes(q)).slice(0, 40); $('chercher').querySelector('.liste').replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', () => { $('chercher').close(); x.allerA(m.d); }); b.append(el('b', '', x.resume(m).slice(0, 120)), el('span', '', `${m.de === x.moi() ? 'Toi' : x.nom()}, ${x.jour(m.quand).toLowerCase()} à ${x.heure(m.quand)}`)); return b; }) : q.length < 2 ? [] : [el('p', '', 'Aucun message avec ce mot.')])); };
+  const simple = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), cherche = $('chercher').querySelector('input'); let combien = 40;
+  function trouver() { const q = simple(cherche.value.trim()), tout = q.length < 2 ? [] : tries().filter((m) => simple(x.resume(m)).includes(q)), l = tout.slice(0, combien); $('chercher').querySelector('.liste').replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', () => { $('chercher').close(); x.allerA(m.d); }); b.append(el('b', '', x.resume(m).slice(0, 120)), el('span', '', `${m.de === x.moi() ? 'Toi' : x.nom()}, ${x.jour(m.quand).toLowerCase()} à ${x.heure(m.quand)}`)); return b; }) : q.length < 2 ? [] : [el('p', '', 'Aucun message avec ce mot.')]), ...(tout.length > combien ? [bouton(`Voir la suite (encore ${tout.length - combien})`, () => { combien += 40; trouver(); }, 'suite')] : [])); }
+  cherche.oninput = () => { combien = 40; trouver(); };
   $('vider').querySelectorAll('[data-vider]').forEach((b) => { b.onclick = async () => { const q = b.dataset.vider; if (q === 'deux' && !confirm('Tout effacer chez vous deux, pour toujours ?')) return; $('vider').close(); x.silence(); await x.vider(q); }; });
 
   const TAILLES = { petit: 'Petit', normal: 'Normal', grand: 'Grand' };
