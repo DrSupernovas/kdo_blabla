@@ -1,6 +1,7 @@
 import { ouvrirCoffre, b64, deB64, b64url, deB64url } from './coffre.js';
 import { enregistrer, adresseAudio } from './voix.js';
 import { brancherPlus } from './plus.js';
+import { brancherExtras } from './extras.js';
 
 const RELAIS = ['wss://relay.primal.net', 'wss://nos.lol', 'wss://relay.snort.social', 'wss://offchain.pub', 'wss://nostr.bitcoiner.social'];
 const PAGE = 200, MORCEAU = 45000;
@@ -15,6 +16,7 @@ const installee = matchMedia('(display-mode: standalone)').matches || navigator.
 
 let moi, elle, coffre, base, pref, luElle = 0, luMoi = 0, montres = PAGE;
 let videMoi = 0, videDeux = 0, presence = 0, ecrit = 0, vue = 0, reponse = null;
+const profils = { a: null, b: null }; let reprise = null, ouvertA = 0, vuBas = 0;
 const limite = () => Math.max(videMoi, videDeux), annexes = new Map();
 const messages = new Map(), connus = new Map(), recus = new Set(), noeuds = new Map(), relais = [];
 
@@ -87,20 +89,21 @@ async function ranger(ev, neuf = true) {
   const o = dec(clair);
   connus.set(ev.id, ev);
   if (g === 'l' && d.startsWith('vide-')) { if (o.pour === 'deux') videDeux = Math.max(videDeux, o.avant); else if (de === moi) videMoi = Math.max(videMoi, o.avant); purger(); }
+  else if (g === 'l' && d === 'profil-' + de) { if (!profils[de] || profils[de].t < o.t) profils[de] = o; extras.entete(); etat(); }
   else if (g === 'l') { if (de === elle) { luElle = Math.max(luElle, o.jusqu); vue = Math.max(vue, o.t || 0); } else luMoi = Math.max(luMoi, o.jusqu); }
   else if (g === 'm') {
     if (o.quand <= limite()) { base.effacer(ev.id); return false; }
     if (o.cible) { const k = `${o.type}:${o.cible}:${de}`, v = annexes.get(k); if (!v || v.quand < o.quand) annexes.set(k, { ...o, d, de, ev }); noeuds.delete(o.cible); if (de === elle && neuf) ecrit = 0; }
     else {
       messages.set(d, { ...o, d, de, ev }); if (de === elle) { vue = Math.max(vue, o.quand); if (neuf) ecrit = 0; }
-      if (neuf && de === elle && Date.now() - o.quand < 12e4 && !$('messagerie').hidden) { jouer('ding', .5); if (document.hidden) alerter(); else fete(o.texte); }
+      if (neuf && de === elle && Date.now() - o.quand < 12e4 && !$('messagerie').hidden) { jouer('ding', .5); if (document.hidden) alerter(); else if (o.type !== 'surprise') fete(o.texte); }
     }
   }
   if (neuf) await base.mettre(ev);
   dessiner();
   return true;
 }
-const morceauxDe = (m) => m.photo?.morceaux || m.voix?.morceaux || [];
+const morceauxDe = (m) => m.photo?.morceaux || m.voix?.morceaux || m.fichier?.morceaux || [];
 function purger() {
   for (const table of [messages, annexes]) for (const [k, m] of table) if (m.quand <= limite()) { table.delete(k); noeuds.delete(k); [m.ev.id, ...morceauxDe(m)].forEach((id) => base.effacer(id)); }
 }
@@ -115,7 +118,7 @@ const annexer = (type, m, o = {}) => fabriquer('m', { v: 1, quand: Date.now(), t
 const reagir = (m, emoji) => annexer('reaction', m, { emoji: annexes.get(`reaction:${m.d}:${moi}`)?.emoji === emoji ? '' : emoji });
 async function supprimer(m) { await annexer('efface', m); await oublier([m]); }
 const efface = (m) => annexes.has(`efface:${m.d}:${m.de}`), texteDe = (m) => annexes.get(`modif:${m.d}:${m.de}`)?.texte ?? m.texte ?? '';
-const resume = (m) => efface(m) ? 'Message supprimé' : m.type === 'photo' ? 'Photo' : m.type === 'voix' ? 'Message vocal' : m.type === 'coeur' ? 'Un gros bisou' : texteDe(m);
+const resume = (m) => efface(m) ? 'Message supprimé' : m.type === 'photo' ? 'Photo' : m.type === 'voix' ? 'Message vocal' : m.type === 'coeur' ? 'Un gros bisou' : extras.resume(m) ?? texteDe(m);
 
 /* ---------- « En ligne », « Écrit… » : des signaux que les serveurs ne gardent pas ---------- */
 let dernierSignal = 0;
@@ -134,7 +137,7 @@ async function fabriquer(g, o, id = nouvelId(), brut = false) {
   return ev;
 }
 async function envoyer(o) {
-  montres = Math.max(montres, PAGE); collerEnBas = true; if (reponse) { o.rep = { d: reponse.d, de: reponse.de, court: resume(reponse).slice(0, 90) }; repondre(null); } fete(o.texte);
+  montres = Math.max(montres, PAGE); collerEnBas = true; if (reponse) { o.rep = { d: reponse.d, de: reponse.de, court: resume(reponse).slice(0, 90) }; repondre(null); } if (o.type !== 'surprise') fete(o.texte);
   await fabriquer('m', { v: 1, quand: Date.now(), ...o });
 }
 
@@ -183,7 +186,7 @@ function confirmer(id) {
   recus.add(id);
   const e = connus.get(id); if (e) { base.mettre({ ...e, recu: 1 }); dessiner(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) emettre('parti'); else if (!$('messagerie').hidden) emettre('la'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) emettre('parti'); else if (!$('messagerie').hidden) { emettre('la'); reprendreLecture(); dessiner(); } });
 const reveiller = () => { if (!document.hidden) { if (!$('messagerie').hidden) document.title = 'Nous deux'; relais.forEach((r) => { r.essais = 0; r.connecter(); }); marquerLu(); } };
 document.addEventListener('visibilitychange', reveiller); addEventListener('online', reveiller); addEventListener('focus', reveiller); addEventListener('offline', () => etat());
 
@@ -226,7 +229,7 @@ async function envoyerVoix({ octets, infos }) { await envoyer({ type: 'voix', vo
 /* ---------- affichage du fil ---------- */
 const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 20C8 16 3.500 13 3.500 8.800A4.400 4.400 0 0 1 12 7.200a4.400 4.400 0 0 1 8.500 1.600C20.500 13 16 16 12 20Z"/></svg>';
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt) e.textContent = txt; return e; };
-const heure = (q) => new Date(q).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+const heure = (q) => new Date(q).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', '\u00a0h\u00a0');
 function jour(q) {
   const d = new Date(q), n = new Date(), ecart = Math.round((new Date(n).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
   if (ecart === 0) return "Aujourd'hui"; if (ecart === 1) return 'Hier';
@@ -264,7 +267,8 @@ function bulle(m) {
         .catch(() => { s.textContent = "La photo n'est pas arrivée. Touche pour réessayer."; b.onclick = charger; });
     };
     charger(); li.append(b);
-  } else {
+  } else if (extras.rendre(m)) li.append(extras.rendre(m));
+  else {
     const t = String(texteDe(m)), b = el('div', !m.rep && QUE_EMOJI.test(t) ? 'geant' : 'bulle');
     t.split(/(https?:\/\/[^\s]+)/).forEach((x, i) => { if (i % 2) { const a = el('a', '', x); a.href = x; a.target = '_blank'; a.rel = 'noopener noreferrer'; b.append(a); } else b.append(x); });
     li.append(b);
@@ -276,6 +280,7 @@ function bulle(m) {
     cible.oncontextmenu = (e) => { e.preventDefault(); ouvrirActions(m); }; cible.onpointerdown = (e) => { if (e.pointerType !== 'mouse') doigt = setTimeout(() => { cible.dataset.long = 1; ouvrirActions(m); }, 480); }; cible.onpointerup = cible.onpointercancel = cible.onpointermove = annuler;
     cible.addEventListener('click', (e) => { if (cible.dataset.long) { delete cible.dataset.long; e.stopPropagation(); e.preventDefault(); return; } if (!e.target.closest('a,button')) ouvrirActions(m); }, true);
   }
+  if (!parti && extras.garde(m)) li.append(el('span', 'garde', '★'));
   li.append(el('span', 'heure')); return li;
 }
 function voirPhoto(u) { $('grande').querySelector('img').src = u; $('grande').querySelector('a').href = u; $('grande').showModal(); }
@@ -289,9 +294,10 @@ function vraiDessin() {
   if ($('messagerie').hidden) return;
   const fil = $('fil'), bas = collerEnBas || fil.scrollHeight - fil.scrollTop - fil.clientHeight < 120;
   const tous = [...messages.values()].sort((x, y) => x.quand - y.quand || (x.d < y.d ? -1 : 1)), liste = tous.slice(-montres);
-  const dernier = tous.findLast((m) => m.de === moi), suite = []; let j = '';
+  const dernier = tous.findLast((m) => m.de === moi), suite = []; let j = ''; const neuf = reprise !== null && !(dernier?.quand > ouvertA) && tous.find((m) => m.de === elle && m.quand > reprise && m.quand < ouvertA);
   for (const m of liste) {
     const jj = jour(m.quand); if (jj !== j) { j = jj; suite.push(el('li', 'jour', jj)); }
+    if (m === neuf) suite.push(el('li', 'neuf', 'Nouveaux messages'));
     let n = noeuds.get(m.d); if (!n) { n = bulle(m); noeuds.set(m.d, n); }
     const h = n.lastChild, attente = m.de === moi && !recus.has(m.ev.id);
     const t = heure(m.quand) + (annexes.has(`modif:${m.d}:${m.de}`) && !efface(m) ? ' · Modifié' : '') + (attente ? ' · Pas encore parti' : m === dernier ? (luElle >= m.quand ? ' · Lu' : ' · Envoyé') : '');
@@ -302,8 +308,14 @@ function vraiDessin() {
   const ol = $('liste'); suite.forEach((n, i) => { if (ol.children[i] !== n) ol.insertBefore(n, ol.children[i] || null); }); while (ol.children.length > suite.length) ol.lastChild.remove();
   $('plus-ancien').hidden = tous.length <= montres;
   if (bas) { fil.scrollTop = fil.scrollHeight; collerEnBas = false; }
-  marquerLu();
+  marquerLu(); extras.bandeau(); fleche();
 }
+function fleche() { // on lit plus haut : un bouton pour redescendre, avec le nombre de nouveaux
+  const f = $('fil'), loin = f.scrollHeight - f.scrollTop - f.clientHeight, b = $('descendre'); if (loin < 160) vuBas = Date.now(); const n = [...messages.values()].filter((m) => m.de === elle && m.quand > vuBas).length;
+  b.hidden = loin < 260; b.classList.toggle('compte', !!n); b.dataset.n = n || ''; b.setAttribute('aria-label', n ? `Descendre, ${n} nouveau${n > 1 ? 'x' : ''}` : 'Descendre');
+}
+$('fil').addEventListener('scroll', fleche, { passive: true }); $('descendre').onclick = () => $('fil').scrollTo({ top: $('fil').scrollHeight, behavior: 'smooth' });
+const reprendreLecture = () => { reprise = luMoi; ouvertA = Date.now(); };
 $('plus-ancien').onclick = () => { const f = $('fil'), avant = f.scrollHeight; montres += PAGE; vraiDessin(); f.scrollTop += f.scrollHeight - avant; };
 $('liste').addEventListener('load', () => { const f = $('fil'); if (f.scrollHeight - f.scrollTop - f.clientHeight < 500) f.scrollTop = f.scrollHeight; }, true);
 
@@ -319,7 +331,7 @@ function etat() {
   const n = relais.filter((r) => r.ouvert).length;
   const quand = vue && (jour(vue) === "Aujourd'hui" ? `Vue à ${heure(vue)}` : `Vue ${jour(vue).toLowerCase()}`);
   const s = !n ? (navigator.onLine === false ? "Pas d'Internet. Tes messages partiront après." : 'Connexion…') : ecrit > Date.now() ? 'Écrit…' : Date.now() - presence < 45000 ? 'En ligne' : quand || 'Rien que vous deux';
-  if ($('etat').textContent !== s) $('etat').textContent = s;
+  const e = extras.humeur() && n ? `${s} · ${extras.humeur()}` : s; if ($('etat').textContent !== e) $('etat').textContent = e;
 }
 function bisous() {
   for (let i = 0; i < 16; i++) {
@@ -384,37 +396,43 @@ $('conseil-non').onclick = () => { pref.ecrire('conseil', Date.now() + 3 * 864e5
 $('ouvrir-menu').onclick = () => { plus.preparerMenu(); $('menu').querySelector('[data-action=prevenir]').hidden = !peutPrevenir(); $('menu-prevenir').textContent = previent() ? 'Activé sur cet ordinateur' : "Quand la messagerie est ouverte sur l'ordinateur"; $('menu').showModal(); };
 $('menu').onclick = async (e) => {
   const a = e.target.closest('[data-action]')?.dataset.action; if (!a) return; $('menu').close();
-  plus.menu(a);
+  plus.menu(a); extras.menu(a);
   if (a === 'prevenir') prevenir();
   if (a === 'ecran') aideEcran();
-  if (a === 'nom') { const n = prompt('Comment tu veux l\'appeler ?', nomDelle()); if (n?.trim()) { pref.ecrire('nom', n.trim().slice(0, 40)); $('nom').textContent = nomDelle(); noeuds.clear(); dessiner(); } }
+  if (a === 'nom') { const n = prompt('Comment tu veux l\'appeler ?', nomDelle()); if (n?.trim()) { pref.ecrire('nom', n.trim().slice(0, 40)); $('nom').textContent = nomDelle(); extras.entete(); noeuds.clear(); dessiner(); } }
   if (a === 'appareil') { const l = `${location.origin}${location.pathname}#${reprendre('cle')}`; try { await navigator.clipboard.writeText(l); informer('Lien copié', ['Envoie-le-toi, puis ouvre-le sur ton autre appareil. Tes messages y seront aussi.', 'Garde-le secret : il ouvre toute la conversation.']); } catch { prompt('Copie ce lien :', l); } }
   if (a === 'revoir') montrerCadeau();
 };
 
 function montrerMessagerie() {
-  $('cadeau').hidden = $('lettre').hidden = true; $('messagerie').hidden = false; document.title = 'Nous deux'; plus.appliquer(); emettre('la');
+  $('cadeau').hidden = $('lettre').hidden = true; $('messagerie').hidden = false; document.title = 'Nous deux'; reprendreLecture(); extras.entete(); plus.appliquer(); emettre('la');
   $('nom').textContent = nomDelle(); champ.value = pref.lire('brouillon') || ''; ajuster(); etat(); conseiller(); collerEnBas = true; vraiDessin();
 }
 
 /* ---------- le son ---------- */
 const son = { sorties: {}, muet: reprendre('muet') === '1' };
-for (const n of ['musique', 'ruban', 'couvercle', 'ding']) son[n] = fetch(`sons/${n}.m4a`).then((r) => r.arrayBuffer()).catch(() => null);
+for (const n of ['musique', 'ruban', 'tombe', 'dechire1', 'dechire2', 'dechire3', 'dechire4', 'froisse', 'couvercle', 'pose', 'lettre', 'deplie', 'ding']) son[n] = fetch(`sons/${n}.m4a`).then((r) => r.arrayBuffer()).catch(() => null);
 function reveillerSon() { // il faut un vrai toucher pour avoir le droit de jouer un son
   if (!son.a) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; son.a = new A(); son.general = son.a.createGain(); son.general.gain.value = son.muet ? 0 : 1; son.general.connect(son.a.destination); }
   if (son.a.state !== 'running') son.a.resume().catch(() => {});
 }
-async function jouer(nom, volume = 1, dans = 0) {
+function enBoucle(b, queue = 4.8) { // le début repart pendant que la dernière note s'éteint
+  const n = b.length, q = Math.round(queue * b.sampleRate), P = n - q, c = son.a.createBuffer(b.numberOfChannels, n, b.sampleRate);
+  for (let v = 0; v < b.numberOfChannels; v++) { const x = b.getChannelData(v), y = c.getChannelData(v); y.set(x); for (let i = 0; i < q; i++) y[P + i] += x[i]; }
+  return [c, queue, b.duration];
+}
+async function jouer(nom, volume = 1, dans = 0, vitesse = 1) {
   if (!son.a) return; const debut = son.a.currentTime + dans;
   try {
     const o = await son[nom]; if (!o) return; if (!(o instanceof AudioBuffer)) son[nom] = new Promise((ok, ko) => son.a.decodeAudioData(o, ok, ko));
-    const s = son.a.createBufferSource(), g = son.a.createGain(); s.buffer = await son[nom]; g.gain.value = volume; s.connect(g).connect(son.general); s.start(Math.max(debut, son.a.currentTime)); son.sorties[nom] = { s, g };
-  } catch {}
+    const s = son.a.createBufferSource(), g = son.a.createGain(), b = await son[nom]; if (nom === 'musique') { [s.buffer, s.loopStart, s.loopEnd] = enBoucle(b); s.loop = true; } else s.buffer = b; s.playbackRate.value = vitesse; g.gain.value = volume; s.connect(g).connect(son.general); s.start(Math.max(debut, son.a.currentTime)); son.sorties[nom] = { s, g, volume };
+  } catch (e) { console.warn('son', nom, e); }
 }
+document.addEventListener('visibilitychange', () => { const o = son.sorties.musique; o?.g.gain.setTargetAtTime(document.hidden ? 0 : o.volume, son.a.currentTime, .15); }); // page cachée : la musique se tait
 function baisser(nom, duree) { const o = son.sorties[nom]; if (!o) return; const t = son.a.currentTime; o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + duree); o.s.stop(t + duree + .1); delete son.sorties[nom]; }
 const montrerSon = () => $('son').setAttribute('aria-pressed', String(!son.muet)); montrerSon();
 $('son').onclick = () => { son.muet = !son.muet; garder('muet', son.muet ? '1' : '0'); montrerSon(); reveillerSon(); son.general?.gain.setTargetAtTime(son.muet ? 0 : 1, son.a.currentTime, .05); };
-addEventListener('pointerdown', reveillerSon);
+for (const e of ['pointerdown', 'pointerup', 'click']) addEventListener(e, reveillerSon);
 
 /* ---------- le cadeau ---------- */
 let scene = null;
@@ -424,18 +442,31 @@ async function montrerCadeau() {
   const neuf = $('scene').cloneNode(); $('scene').replaceWith(neuf); // une toile propre à chaque ouverture
   const lettre = await lireLettre(); await dormir(60);
   try { scene = await (await import('./scene3d.js')).creerScene(neuf); } catch { scene = null; }
-  const base2 = scene ? 'trois-d ' : 'attend ', arreter = scene ? null : neige(); c.className = base2; $('consigne').textContent = 'Tire sur le nœud'; let etape = 0;
+  $('lettre-titre').textContent = lettre.titre; $('lettre-texte').textContent = lettre.texte; $('lettre').className = scene ? 'feuille' : '';
+  const voirLettre = () => { $('lettre').hidden = false; $('entrer').focus({ preventScroll: true }); };
+  if (scene) { // le doigt tire le ruban, déchire le papier, ouvre la boîte
+    c.className = 'trois-d'; $('paquet').onclick = null;
+    let musique = false; scene.jouer({ zone: $('paquet'), consigne: (t) => { $('consigne').textContent = t; }, lettre: imprimerLettre, sortie: () => c.classList.add('sortie'), fini: () => { scene.pause(); voirLettre(); setTimeout(() => scene?.sansLettre(), 900); }, son: (n, v, vitesse = 1, dans = 0) => { reveillerSon(); jouer(n, v, dans, vitesse); if (!musique) { musique = true; jouer('musique', .55, 2.2); } } });
+    return;
+  }
+  const arreter = neige(); c.className = 'attend'; $('consigne').textContent = 'Tire sur le nœud'; let etape = 0; // appareil sans 3D
   $('paquet').onclick = async () => {
     reveillerSon();
-    if (etape === 0) { etape = 1; $('consigne').textContent = ''; jouer('ruban', .8); jouer('musique', .9, 1.1); if (scene) scene.denouer(); else c.className = 'defait'; await dormir(1700); $('consigne').textContent = 'Soulève le couvercle'; etape = 2; }
-    else if (etape === 2) {
-      etape = 3; $('consigne').textContent = ''; jouer('couvercle', .75);
-      if (scene) { await scene.soulever(); scene.pause(); } else { c.className = 'defait ouvert'; arreter.fete(); await dormir(2600); arreter(); c.hidden = true; }
-      $('lettre-titre').textContent = lettre.titre; $('lettre-texte').textContent = lettre.texte; $('lettre').hidden = false; $('entrer').focus({ preventScroll: true });
-    }
+    if (etape === 0) { etape = 1; $('consigne').textContent = ''; jouer('ruban', .8); jouer('musique', .9, 1.1); c.className = 'defait'; await dormir(1700); $('consigne').textContent = 'Soulève le couvercle'; etape = 2; }
+    else if (etape === 2) { etape = 3; $('consigne').textContent = ''; jouer('couvercle', .75); c.className = 'defait ouvert'; arreter.fete(); await dormir(2600); arreter(); c.hidden = true; voirLettre(); }
   };
 }
 $('entrer').onclick = () => { pref.ecrire('ouvert', '1'); baisser('musique', 4); scene?.arreter(); scene = null; montrerMessagerie(); };
+function imprimerLettre() { // la même lettre que sur la page, en image, pour la feuille pliée
+  const S = $('lettre'), A = S.querySelector('article'); S.style.visibility = 'hidden'; S.hidden = false; S.scrollTop = 0; const r = A.getBoundingClientRect(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), lignes = [], zone = document.createRange();
+  for (const e of [$('lettre-titre'), $('lettre-texte')]) { const st = getComputedStyle(e), police = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`, n = e.firstChild; let ligne = null, i = 0; if (n) for (const car of n.data) { zone.setStart(n, i); zone.setEnd(n, i += car.length); const b = zone.getClientRects()[0]; if (!b || !b.width) continue; if (!ligne || Math.abs(b.top - ligne.y) > 4) lignes.push(ligne = { t: '', x: b.left - r.left, y: b.top, haut: b.top - r.top, police, couleur: st.color }); ligne.t += car; } }
+  S.hidden = true; S.style.visibility = ''; const k = Math.min(3, 2048 / Math.max(r.width, r.height)), image = document.createElement('canvas'), x = image.getContext('2d'), L = r.width, H = r.height; image.width = Math.round(L * k); image.height = Math.round(H * k); x.scale(k, k);
+  const an = 160 * Math.PI / 180, d = (Math.abs(L * Math.sin(an)) + Math.abs(H * Math.cos(an))) / 2, g = x.createLinearGradient(L / 2 - Math.sin(an) * d, H / 2 + Math.cos(an) * d, L / 2 + Math.sin(an) * d, H / 2 - Math.cos(an) * d); g.addColorStop(0, '#fdf6e6'); g.addColorStop(1, '#f3e4c8'); x.fillStyle = g; x.fillRect(0, 0, L, H);
+  const h = x.createRadialGradient(L * .25, H * .12, 0, L * .25, H * .12, Math.hypot(L * .75, H * .88) * .6); h.addColorStop(0, '#fffdf6'); h.addColorStop(1, '#fffdf600'); x.fillStyle = h; x.fillRect(0, 0, L, H);
+  const b = .7 * rem; x.lineWidth = 1; x.strokeStyle = '#c8973f'; x.strokeRect(b + .5, b + .5, L - 2 * b - 1, H - 2 * b - 1); x.strokeStyle = '#c8973f66'; x.strokeRect(b + 4.5, b + 4.5, L - 2 * b - 9, H - 2 * b - 9);
+  for (const l of lignes) { x.font = l.police; x.fillStyle = l.couleur; x.fillText(l.t, l.x, l.haut + x.measureText(l.t).fontBoundingBoxAscent); }
+  return { image, l: L, h: H, x: r.left + L / 2, y: r.top + H / 2 };
+}
 async function lireLettre() {
   try {
     const l = (await (await fetch('lettres.json')).json())[coffre.qui.a.pub.slice(0, 16)][moi];
@@ -460,7 +491,9 @@ function neige() {
   return fin;
 }
 
-const plus = brancherPlus({ $, el, messages, annexes, resume, texteDe, efface, reagir, supprimer, vider, repondre, allerA, voirPhoto, chargerPhoto, envoyerPhoto, envoyerVoix, enregistrer, informer, duree, dessiner, ajuster, champ, jour, heure, moi: () => moi, nom: () => nomDelle(), pref: () => pref, contexte: () => { reveillerSon(); return son.a; }, silence: () => lecteur.pause() });
+const occupe = (t) => { $('occupe').textContent = t; $('occupe').hidden = !t; };
+const extras = brancherExtras({ $, el, messages, annexes, profils, resume, texteDe, efface, annexer, allerA, voirPhoto, chargerOctets, decouper, envoyer, fabriquer, informer, occupe, ajuster, champ, jour, heure, fete, refaire: (d) => { noeuds.delete(d); dessiner(); }, moi: () => moi, nom: () => nomDelle() });
+const plus = brancherPlus({ extras, $, el, messages, annexes, resume, texteDe, efface, reagir, supprimer, vider, repondre, allerA, voirPhoto, chargerPhoto, envoyerPhoto, envoyerVoix, enregistrer, informer, duree, dessiner, ajuster, champ, jour, heure, moi: () => moi, nom: () => nomDelle(), pref: () => pref, contexte: () => { reveillerSon(); return son.a; }, silence: () => lecteur.pause() });
 const ouvrirActions = plus.actions;
 addEventListener('hashchange', () => { if (lireLien(location.hash)) location.reload(); });
 demarrer();

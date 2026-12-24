@@ -95,11 +95,14 @@
 
 <main id="messagerie" hidden>
   <header>
+    <button id="visage" class="visage" type="button" aria-label="Sa photo"></button>
     <div class="qui"><h1 id="nom"></h1><p id="etat" aria-live="polite"></p></div>
     <button id="ouvrir-menu" type="button" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
   <div id="conseil" hidden><p></p><button type="button" class="petit" id="conseil-oui"></button><button type="button" class="petit discret" id="conseil-non">Plus tard</button></div>
-  <div id="fil" tabindex="0" aria-label="Messages"><button id="plus-ancien" class="petit discret" type="button" hidden>Voir les messages plus anciens</button><ol id="liste"></ol></div>
+  <div id="epingle" hidden><button type="button"></button><button type="button" aria-label="Enlever l'épingle">✕</button></div>
+  <div id="fil" tabindex="0" aria-label="Messages"><button id="plus-ancien" class="petit discret" type="button" hidden>Voir les messages plus anciens</button><ol id="liste"></ol><button id="descendre" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.500 12 19l6.500-6.500"/></svg></button></div>
+  <p id="occupe" role="status" hidden></p>
   <div id="reponse" hidden><p></p><button type="button" aria-label="Annuler">✕</button></div>
   <form id="ecrire">
     <button type="button" id="plus" aria-label="Photo, dessin, emojis"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -109,7 +112,7 @@
     <button type="submit" id="envoyer" aria-label="Envoyer" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
   </form>
   <div id="vocal" hidden><button type="button" id="vocal-non">Annuler</button><span id="vocal-temps" role="timer">0:00</span><div id="vocal-ondes" aria-hidden="true"></div><button type="button" id="vocal-oui" aria-label="Envoyer le message vocal"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div>
-  <input type="file" id="fichier" accept="image/*" multiple hidden><input type="file" id="appareil" accept="image/*" capture="environment" hidden><input type="file" id="fond-photo" accept="image/*" hidden>
+  <input type="file" id="fichier" accept="image/*" multiple hidden><input type="file" id="appareil" accept="image/*" capture="environment" hidden><input type="file" id="fond-photo" accept="image/*" hidden><input type="file" id="piece" hidden><input type="file" id="ma-photo" accept="image/*" hidden>
 </main>
 
 <section id="sans-cle" hidden>
@@ -123,25 +126,35 @@
 
 <dialog id="menu">
   <h2>Réglages</h2>
+  <h3>Vous deux</h3>
+  <button type="button" data-action="profil"><b>Ma photo et mon humeur</b><span>Elle les verra en haut de la messagerie</span></button>
+  <button type="button" data-action="nom"><b>Changer son nom</b><span>Seulement chez toi</span></button>
+  <button type="button" data-action="dates"><b>Nos dates</b><span>Les prochaines, avec les jours qui restent</span></button>
+  <button type="button" data-action="album"><b>Album photo</b><span>Toutes vos photos ensemble</span></button>
+  <button type="button" data-action="gardes"><b>Messages gardés</b><span>Ceux que tu as mis de côté</span></button>
+  <button type="button" data-action="chercher"><b>Chercher un message</b></button>
+  <h3>Affichage</h3>
   <button type="button" data-action="fond"><b>Fond d'écran</b><span>Change les couleurs, ou mets ta photo</span></button>
   <button type="button" data-action="taille"><b>Taille du texte</b><span id="menu-taille"></span></button>
-  <button type="button" data-action="album"><b>Album photo</b><span>Toutes vos photos ensemble</span></button>
-  <button type="button" data-action="chercher"><b>Chercher un message</b></button>
+  <h3>Cet appareil</h3>
   <button type="button" data-action="prevenir"><b>Me prévenir</b><span id="menu-prevenir"></span></button>
   <button type="button" data-action="ecran"><b>Mettre l'icône sur mon écran</b><span>Pour l'ouvrir comme une appli</span></button>
-  <button type="button" data-action="nom"><b>Changer son nom</b><span>Seulement chez toi</span></button>
   <button type="button" data-action="appareil"><b>Copier mon lien secret</b><span>Pour l'utiliser aussi sur un autre appareil à toi. Ne le donne à personne.</span></button>
+  <button type="button" data-action="sauver"><b>Enregistrer la conversation</b><span>Un fichier texte, à garder chez toi</span></button>
   <button type="button" data-action="revoir"><b>Rouvrir le cadeau</b><span>Juste pour le plaisir</span></button>
   <button type="button" data-action="vider" class="danger"><b>Vider la conversation</b><span>Chez toi, ou pour vous deux</span></button>
   <button type="button" class="plein" data-action="fermer">Fermer</button>
 </dialog>
 <dialog id="actions"><div class="reactions"></div><div class="liste"></div></dialog>
-<dialog id="ajouter"><div class="tuiles"><button type="button" data-plus="photo">Photo</button><button type="button" data-plus="appareil">Appareil photo</button><button type="button" data-plus="dessin">Dessin</button></div><div class="emojis" aria-label="Emojis"></div><button type="button" class="plein" data-fermer>C'est bon</button></dialog>
+<dialog id="ajouter"><div class="tuiles"><button type="button" data-plus="photo">Photo</button><button type="button" data-plus="appareil">Appareil photo</button><button type="button" data-plus="dessin">Dessin</button><button type="button" data-plus="fichier">Fichier</button><button type="button" data-plus="liste">Liste</button><button type="button" data-plus="sondage">Question</button><button type="button" data-plus="date">Date</button><button type="button" data-plus="surprise" class="large">À ouvrir plus tard</button></div><h3>Phrases toutes prêtes</h3><div id="phrases"></div><h3>Emojis</h3><div class="emojis" aria-label="Emojis"></div><button type="button" class="plein" data-fermer>C'est bon</button></dialog>
 <dialog id="fonds"><h2>Fond d'écran</h2><div class="grille"></div><button type="button" class="plein" data-fermer>C'est choisi</button></dialog>
 <dialog id="album"><h2>Album photo</h2><div class="grille"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>
 <dialog id="chercher"><h2>Chercher</h2><input type="search" aria-label="Mot à chercher" placeholder="Un mot du message"><div class="liste"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>
 <dialog id="vider"><h2>Vider la conversation</h2><p>« Pour nous deux » efface aussi les messages chez l'autre, avec les photos et les vocaux. Tu ne pourras pas les récupérer.</p><button type="button" class="plein" data-vider="moi">Seulement chez moi</button><button type="button" class="plein creux" data-vider="deux">Pour nous deux</button><button type="button" class="petit discret" data-fermer>Ne rien effacer</button></dialog>
 <dialog id="dessin"><canvas width="900" height="900" aria-label="Zone de dessin"></canvas><div class="outils"></div><div class="rangee"><button type="button" class="petit discret" data-dessin="retour">Défaire</button><button type="button" class="petit discret" data-fermer>Fermer</button><button type="button" class="petit" data-dessin="envoyer">Envoyer</button></div></dialog>
+<dialog id="remplir"><h2></h2><form></form><button type="button" class="petit discret" data-fermer>Annuler</button></dialog>
+<dialog id="feuilleter"><h2></h2><div class="liste"></div><button type="button" class="plein" data-fermer>Fermer</button></dialog>
+<dialog id="profil"><h2>Ma photo et mon humeur</h2><div class="moi-meme"><span class="visage"></span><button type="button" class="petit" data-photo>Choisir une photo</button></div><label>Mon humeur<input type="text" maxlength="40" placeholder="Comment ça va ?"></label><div class="humeurs"></div><button type="button" class="plein" data-ok>C'est bon</button><button type="button" class="petit discret" data-fermer>Annuler</button></dialog>
 <dialog id="info"><h2></h2><div></div><button type="button" class="plein">D'accord</button></dialog>
 <dialog id="grande"><button type="button" aria-label="Fermer la photo"><img alt="Photo en grand"></button><a class="petit" download="photo.jpg">Enregistrer la photo</a></dialog>
 <div id="bisous" aria-hidden="true"></div>

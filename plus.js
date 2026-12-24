@@ -20,6 +20,7 @@ export function brancherPlus(x) {
     l.push(bouton('Répondre', faire(() => x.repondre(m))));
     if (m.type === 'texte') l.push(bouton('Copier', faire(() => navigator.clipboard.writeText(x.texteDe(m)).catch(() => {}))));
     if (mien && m.type === 'texte') l.push(bouton('Modifier', faire(() => x.repondre(m, true))));
+    for (const [t, f] of x.extras.actions(m)) l.push(bouton(t, faire(f)));
     if (mien) l.push(bouton('Supprimer pour nous deux', () => { d.close(); if (confirm("Supprimer ce message chez vous deux ? Tu ne pourras pas l'annuler.")) x.supprimer(m); }, 'danger'));
     d.querySelector('.liste').replaceChildren(...l); d.showModal();
   }
@@ -27,7 +28,7 @@ export function brancherPlus(x) {
   /* photo, dessin, emojis */
   $('ajouter').querySelector('.emojis').replaceChildren(...EMOJIS.map((e) => bouton(e, () => { const c = x.champ, i = c.selectionStart ?? c.value.length; c.value = c.value.slice(0, i) + e + c.value.slice(c.selectionEnd ?? i); c.selectionStart = c.selectionEnd = i + e.length; x.ajuster(); })));
   $('plus').onclick = () => $('ajouter').showModal(); addEventListener('resize', () => x.ajuster());
-  $('ajouter').querySelector('.tuiles').onclick = (e) => { const q = e.target.dataset.plus; if (!q) return; $('ajouter').close(); if (q === 'photo') $('fichier').click(); else if (q === 'appareil') $('appareil').click(); else ouvrirDessin(); };
+  $('ajouter').querySelector('.tuiles').onclick = (e) => { const q = e.target.dataset.plus; if (!q) return; $('ajouter').close(); if (q === 'photo') $('fichier').click(); else if (q === 'appareil') $('appareil').click(); else if (q === 'dessin') ouvrirDessin(); else x.extras.creer(q); };
   for (const id of ['fichier', 'appareil']) $(id).onchange = async (e) => { const f = [...e.target.files].slice(0, 10); e.target.value = ''; for (const p of f) await x.envoyerPhoto(p); };
 
   const toile = $('dessin').querySelector('canvas'), c = toile.getContext('2d'); let traits = [], trait = null, couleur = '#7d1128', gros = 10;
@@ -82,7 +83,7 @@ export function brancherPlus(x) {
     g.replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', null, 'vignette'); b.setAttribute('aria-label', `Photo du ${x.jour(m.quand)}`); x.chargerPhoto(m).then((u) => { const i = el('img'); i.alt = ''; i.src = u; b.append(i); b.onclick = () => x.voirPhoto(u); }).catch(() => {}); return b; }) : [el('p', '', "Pas encore de photo. La première que vous enverrez s'affichera ici.")])); $('album').showModal();
   }
   const simple = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), cherche = $('chercher').querySelector('input');
-  cherche.oninput = () => { const q = simple(cherche.value.trim()), l = q.length < 2 ? [] : tries().filter((m) => m.type === 'texte' && simple(x.texteDe(m)).includes(q)).slice(0, 40); $('chercher').querySelector('.liste').replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', () => { $('chercher').close(); x.allerA(m.d); }); b.append(el('b', '', x.texteDe(m).slice(0, 120)), el('span', '', `${m.de === x.moi() ? 'Toi' : x.nom()}, ${x.jour(m.quand).toLowerCase()} à ${x.heure(m.quand)}`)); return b; }) : q.length < 2 ? [] : [el('p', '', 'Aucun message avec ce mot.')])); };
+  cherche.oninput = () => { const q = simple(cherche.value.trim()), l = q.length < 2 ? [] : tries().filter((m) => simple(x.resume(m)).includes(q)).slice(0, 40); $('chercher').querySelector('.liste').replaceChildren(...(l.length ? l.map((m) => { const b = bouton('', () => { $('chercher').close(); x.allerA(m.d); }); b.append(el('b', '', x.resume(m).slice(0, 120)), el('span', '', `${m.de === x.moi() ? 'Toi' : x.nom()}, ${x.jour(m.quand).toLowerCase()} à ${x.heure(m.quand)}`)); return b; }) : q.length < 2 ? [] : [el('p', '', 'Aucun message avec ce mot.')])); };
   $('vider').querySelectorAll('[data-vider]').forEach((b) => { b.onclick = async () => { const q = b.dataset.vider; if (q === 'deux' && !confirm('Tout effacer chez vous deux, pour toujours ?')) return; $('vider').close(); x.silence(); await x.vider(q); }; });
 
   const TAILLES = { petit: 'Petit', normal: 'Normal', grand: 'Grand' };
