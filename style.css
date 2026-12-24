@@ -61,6 +61,7 @@ h1,h2 { font-family:var(--titre); font-weight:600; line-height:1.15; text-wrap:b
 .cachet { position:absolute; width:4.6rem; height:4.6rem; top:-2.1rem; left:50%; margin-left:-2.3rem; stroke:none; filter:drop-shadow(0 .25rem .35rem #0007); } .cire { fill:#9c1430; } .cachet circle { fill:#7f0f26; stroke:#c2354f; stroke-width:2; } .coeur-cire { fill:#c2354f; }
 #lettre h1, #sans-cle h1 { font-size:clamp(1.8rem,8vw,2.5rem); font-weight:500; color:var(--sapin); margin-bottom:1.1rem; }
 #lettre-texte { font:1.2rem/1.6 var(--titre); white-space:pre-line; margin-bottom:1.8rem; text-wrap:pretty; }
+#lettre s { position:relative; text-decoration:none; white-space:nowrap; } #lettre s::before, #lettre s::after { content:""; position:absolute; left:-3px; right:-3px; top:56%; height:1.8px; margin-top:-.9px; background:currentColor; transform:rotate(-2.2deg); } #lettre s::after { transform:rotate(1.3deg); }
 #lettre .plein { position:relative; }
 /* après la 3D : la feuille dépliée devient la page, sans saut */
 .pour { transition:opacity .6s; } .sortie .pour { opacity:0; }

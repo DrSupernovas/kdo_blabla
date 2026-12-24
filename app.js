@@ -442,7 +442,7 @@ async function montrerCadeau() {
   const neuf = $('scene').cloneNode(); $('scene').replaceWith(neuf); // une toile propre à chaque ouverture
   const lettre = await lireLettre(); await dormir(60);
   try { scene = await (await import('./scene3d.js')).creerScene(neuf); } catch { scene = null; }
-  $('lettre-titre').textContent = lettre.titre; $('lettre-texte').textContent = lettre.texte; $('lettre').className = scene ? 'feuille' : '';
+  ecrireLettre($('lettre-titre'), lettre.titre); ecrireLettre($('lettre-texte'), lettre.texte); $('lettre').className = scene ? 'feuille' : '';
   const voirLettre = () => { $('lettre').hidden = false; $('entrer').focus({ preventScroll: true }); };
   if (scene) { // le doigt tire le ruban, déchire le papier, ouvre la boîte
     c.className = 'trois-d'; $('paquet').onclick = null;
@@ -457,14 +457,15 @@ async function montrerCadeau() {
   };
 }
 $('entrer').onclick = () => { pref.ecrire('ouvert', '1'); baisser('musique', 4); scene?.arreter(); scene = null; montrerMessagerie(); };
+const ecrireLettre = (e, t) => e.replaceChildren(...t.split(/~~(.+?)~~/).map((m, i) => (i % 2 ? el('s', '', m) : m)).filter((m) => m !== '')); // ~~mot~~ : barré au stylo
 function imprimerLettre() { // la même lettre que sur la page, en image, pour la feuille pliée
   const S = $('lettre'), A = S.querySelector('article'); S.style.visibility = 'hidden'; S.hidden = false; S.scrollTop = 0; const r = A.getBoundingClientRect(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), lignes = [], zone = document.createRange();
-  for (const e of [$('lettre-titre'), $('lettre-texte')]) { const st = getComputedStyle(e), police = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`, n = e.firstChild; let ligne = null, i = 0; if (n) for (const car of n.data) { zone.setStart(n, i); zone.setEnd(n, i += car.length); const b = zone.getClientRects()[0]; if (!b || !b.width) continue; if (!ligne || Math.abs(b.top - ligne.y) > 4) lignes.push(ligne = { t: '', x: b.left - r.left, y: b.top, haut: b.top - r.top, police, couleur: st.color }); ligne.t += car; } }
+  for (const e of [$('lettre-titre'), $('lettre-texte')]) { const st = getComputedStyle(e), police = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`, noeuds2 = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, ligne = null; while ((n = noeuds2.nextNode())) { let i = 0; ligne = null; const barre = n.parentNode !== e; for (const car of n.data) { zone.setStart(n, i); zone.setEnd(n, i += car.length); const b = zone.getClientRects()[0]; if (!b || !b.width) continue; if (!ligne || Math.abs(b.top - ligne.y) > 4) lignes.push(ligne = { t: '', x: b.left - r.left, y: b.top, haut: b.top - r.top, h: b.height, barre, police, couleur: st.color }); ligne.t += car; ligne.fin = b.right - r.left; } } }
   S.hidden = true; S.style.visibility = ''; const k = Math.min(3, 2048 / Math.max(r.width, r.height)), image = document.createElement('canvas'), x = image.getContext('2d'), L = r.width, H = r.height; image.width = Math.round(L * k); image.height = Math.round(H * k); x.scale(k, k);
   const an = 160 * Math.PI / 180, d = (Math.abs(L * Math.sin(an)) + Math.abs(H * Math.cos(an))) / 2, g = x.createLinearGradient(L / 2 - Math.sin(an) * d, H / 2 + Math.cos(an) * d, L / 2 + Math.sin(an) * d, H / 2 - Math.cos(an) * d); g.addColorStop(0, '#fdf6e6'); g.addColorStop(1, '#f3e4c8'); x.fillStyle = g; x.fillRect(0, 0, L, H);
   const h = x.createRadialGradient(L * .25, H * .12, 0, L * .25, H * .12, Math.hypot(L * .75, H * .88) * .6); h.addColorStop(0, '#fffdf6'); h.addColorStop(1, '#fffdf600'); x.fillStyle = h; x.fillRect(0, 0, L, H);
   const b = .7 * rem; x.lineWidth = 1; x.strokeStyle = '#c8973f'; x.strokeRect(b + .5, b + .5, L - 2 * b - 1, H - 2 * b - 1); x.strokeStyle = '#c8973f66'; x.strokeRect(b + 4.5, b + 4.5, L - 2 * b - 9, H - 2 * b - 9);
-  for (const l of lignes) { x.font = l.police; x.fillStyle = l.couleur; x.fillText(l.t, l.x, l.haut + x.measureText(l.t).fontBoundingBoxAscent); }
+  for (const l of lignes) { x.font = l.police; x.fillStyle = l.couleur; x.fillText(l.t, l.x, l.haut + x.measureText(l.t).fontBoundingBoxAscent); if (l.barre) for (const a of [-2.2, 1.3]) { const L2 = l.fin - l.x + 6; x.save(); x.translate((l.x + l.fin) / 2, l.haut + l.h * .56); x.rotate(a * Math.PI / 180); x.fillRect(-L2 / 2, -.9, L2, 1.8); x.restore(); } }
   return { image, l: L, h: H, x: r.left + L / 2, y: r.top + H / 2 };
 }
 async function lireLettre() {
