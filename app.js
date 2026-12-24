@@ -41,6 +41,7 @@ async function demarrer() {
   navigator.serviceWorker?.register('sw.js').catch(() => {});
   for (const e of await base.tout()) { if (e.recu) recus.add(e.id); await ranger(e, false); }
   RELAIS.forEach((u) => relais.push(new Relais(u)));
+  if (iphone && installee) pref.ecrire('ouvert', '1'); // l'icône a sa propre mémoire : pas de deuxième déballage
   if (pref.lire('ouvert')) montrerMessagerie(); else montrerCadeau();
 }
 function demanderLien() {
@@ -380,7 +381,7 @@ function informer(titre, lignes, etapes) {
 $('info').querySelector('button').onclick = () => $('info').close(); $('grande').querySelector('button').onclick = () => $('grande').close();
 function aideEcran() {
   if (installee) return informer("C'est déjà fait", ["Tu l'as ouverte depuis son icône."]);
-  if (iphone) return informer("Mettre l'icône sur l'iPhone", ['Dans Safari :'], ['Touche le bouton Partager (le carré avec une flèche vers le haut).', "Choisis « Sur l'écran d'accueil ».", 'Touche « Ajouter ».', "Ouvre la messagerie avec sa nouvelle icône. Si elle demande ta clé, colle ton lien secret une seule fois."]);
+  if (iphone) return informer("Mettre l'icône sur l'iPhone", [/CriOS/.test(navigator.userAgent) ? 'Dans Chrome :' : 'Dans Safari :'], [/CriOS/.test(navigator.userAgent) ? "Touche le bouton Partager (le carré avec une flèche vers le haut), en haut à droite, au bout de l'adresse." : "Touche le bouton Partager (le carré avec une flèche vers le haut). S'il n'est pas là, regarde dans les trois points.", "Descends dans la liste et choisis « Sur l'écran d'accueil » (ou « Ajouter à l'écran d'accueil »).", 'Touche « Ajouter ».', "Ouvre la messagerie avec sa nouvelle icône. Si elle demande ta clé, colle ton lien secret une seule fois."]);
   informer("Mettre l'icône sur ton écran", ['Dans ton navigateur (Chrome ou Edge) :'], ['Ouvre le menu, avec les trois points en haut à droite.', "Choisis « Ajouter à l'écran d'accueil » sur un téléphone, ou « Installer » sur un ordinateur.", 'Confirme.']);
 }
 async function prevenir() {
